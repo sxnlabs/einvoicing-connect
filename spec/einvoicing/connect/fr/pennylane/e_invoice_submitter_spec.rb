@@ -88,5 +88,11 @@ RSpec.describe Einvoicing::Connect::FR::Pennylane::EInvoiceSubmitter do
       expect(Einvoicing::Connect::FR::Pennylane::Client).to have_received(:new)
         .with(credentials: creds, sandbox: true)
     end
+
+    it "forwards its timeouts to the client" do
+      described_class.new(credentials: creds, read_timeout: 9)
+      expect(Einvoicing::Connect::FR::Pennylane::Client).to have_received(:new)
+        .with(credentials: creds, sandbox: false, read_timeout: 9)
+    end
   end
 end

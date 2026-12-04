@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0] - 2026-12-04
+
+### Added
+- `Connect::FR::Pennylane::Client` takes `open_timeout:`, `read_timeout:` and `write_timeout:` (seconds), defaulting to `OPEN_TIMEOUT` (5), `READ_TIMEOUT` (30) and `WRITE_TIMEOUT` (30). `EInvoiceSubmitter` forwards them.
+- `Connect::FR::Pennylane::TimeoutError`, a `Pennylane::Error`, raised when Pennylane does not connect, answer or accept the upload in time.
+
+### Fixed
+- Every Pennylane request, the OAuth token refresh included, ran on Net::HTTP's defaults: 60 s per phase, and an idempotent request sent again after a read timeout. A silent Pennylane held the caller for minutes. Requests are now bounded and never retried: a POST that timed out may have reached Pennylane, and sending it again could import the invoice twice.
+
 ## [0.4.0] - 2026-08-31
 
 ### Removed

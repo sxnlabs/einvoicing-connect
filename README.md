@@ -44,6 +44,18 @@ creds = Einvoicing::Connect::FR::Pennylane::Credentials.oauth(
 
 OAuth credentials are mutable — when an expired token is refreshed automatically, `creds.access_token`, `creds.refresh_token`, and `creds.expires_at` are updated in place so you can persist the new values.
 
+#### Timeouts
+
+Every request is bounded: 5 s to connect, 30 s to read and 30 s to send, never retried. Pass your own to the submitter or the client:
+
+```ruby
+submitter = Einvoicing::Connect::FR::Pennylane::EInvoiceSubmitter.new(
+  credentials: creds, open_timeout: 3, read_timeout: 15, write_timeout: 20
+)
+```
+
+A request that runs out of time raises `Einvoicing::Connect::FR::Pennylane::TimeoutError`, a `Pennylane::Error`.
+
 #### Submitting an e-invoice
 
 ```ruby
