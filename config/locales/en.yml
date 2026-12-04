@@ -12,3 +12,4 @@ en:
         auth_failed: "Pennylane authentication failed — check your API key"
         oauth_failed: "Pennylane OAuth token refresh failed (HTTP %{code}): %{body}"
         submission_failed: "Pennylane invoice submission failed: %{code} %{body}"
+        timeout: "Pennylane did not answer in time (%{error})"

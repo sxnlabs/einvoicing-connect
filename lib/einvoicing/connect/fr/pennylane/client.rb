@@ -18,10 +18,23 @@ module Einvoicing
           OAUTH_BASE_URL    = "https://app.pennylane.com"
           OAUTH_SANDBOX_URL = "https://sandbox.pennylane.com"
 
-          def initialize(credentials:, sandbox: false)
-            @credentials = credentials
-            @base_url    = sandbox ? SANDBOX_URL : BASE_URL
-            @oauth_base  = sandbox ? OAUTH_SANDBOX_URL : OAUTH_BASE_URL
+          # Seconds per phase. Net::HTTP's defaults are 60 s each, and it sends
+          # an idempotent request again after a timeout: a caller bounded by a
+          # web request or a job would wait minutes on a silent Pennylane.
+          OPEN_TIMEOUT  = 5
+          READ_TIMEOUT  = 30
+          WRITE_TIMEOUT = 30
+
+          NETWORK_TIMEOUTS = [ Net::OpenTimeout, Net::ReadTimeout, Net::WriteTimeout ].freeze
+
+          def initialize(credentials:, sandbox: false, open_timeout: OPEN_TIMEOUT,
+                         read_timeout: READ_TIMEOUT, write_timeout: WRITE_TIMEOUT)
+            @credentials   = credentials
+            @base_url      = sandbox ? SANDBOX_URL : BASE_URL
+            @oauth_base    = sandbox ? OAUTH_SANDBOX_URL : OAUTH_BASE_URL
+            @open_timeout  = open_timeout
+            @read_timeout  = read_timeout
+            @write_timeout = write_timeout
           end
 
           # Submit a Factur-X PDF binary to the e-invoice import endpoint.
@@ -99,7 +112,7 @@ module Einvoicing
               client_id:     @credentials.client_id,
               client_secret: @credentials.client_secret
             )
-            res = Net::HTTP.start(uri.host, uri.port, use_ssl: true) { |h| h.request(req) }
+            res = perform(uri, req)
             unless res.is_a?(Net::HTTPSuccess)
               raise OAuthError, ::I18n.t("einvoicing.connect.pennylane.oauth_failed",
                                          code: res.code, body: res.body.to_s[0, 200])
@@ -112,27 +125,23 @@ module Einvoicing
           end
 
           def post(path, body)
-            uri  = URI("#{@base_url}#{path}")
-            http = Net::HTTP.new(uri.host, uri.port)
-            http.use_ssl = true
+            uri = URI("#{@base_url}#{path}")
             req = Net::HTTP::Post.new(uri)
             req["Authorization"] = "Bearer #{current_token}"
             req["Content-Type"]  = "application/json"
             req.body = JSON.generate(body)
-            handle_response(http.request(req))
+            handle_response(perform(uri, req))
           end
 
           def post_multipart(path, file:, filename:, invoice_options: nil)
             boundary = "RubyBoundary#{SecureRandom.hex(16)}"
             uri      = URI("#{@base_url}#{path}")
-            http     = Net::HTTP.new(uri.host, uri.port)
-            http.use_ssl = true
             req = Net::HTTP::Post.new(uri)
             req["Authorization"] = "Bearer #{current_token}"
             req["Content-Type"]  = "multipart/form-data; boundary=#{boundary}"
             req.body = build_multipart_body(boundary, file: file, filename: filename,
                                             invoice_options: invoice_options)
-            handle_response(http.request(req))
+            handle_response(perform(uri, req))
           end
 
           def build_multipart_body(boundary, file:, filename:, invoice_options:)
@@ -154,12 +163,25 @@ module Einvoicing
           end
 
           def get(path)
-            uri  = URI("#{@base_url}#{path}")
-            http = Net::HTTP.new(uri.host, uri.port)
-            http.use_ssl = true
+            uri = URI("#{@base_url}#{path}")
             req = Net::HTTP::Get.new(uri)
             req["Authorization"] = "Bearer #{current_token}"
-            handle_response(http.request(req))
+            handle_response(perform(uri, req))
+          end
+
+          # One connection per request, every phase bounded, never retried: a
+          # POST that timed out may have reached Pennylane, and sending it
+          # again would import the invoice twice.
+          def perform(uri, req)
+            http = Net::HTTP.new(uri.host, uri.port)
+            http.use_ssl       = true
+            http.open_timeout  = @open_timeout
+            http.read_timeout  = @read_timeout
+            http.write_timeout = @write_timeout
+            http.max_retries   = 0
+            http.request(req)
+          rescue *NETWORK_TIMEOUTS => e
+            raise TimeoutError, ::I18n.t("einvoicing.connect.pennylane.timeout", error: e.class.name)
           end
 
           def handle_response(response)

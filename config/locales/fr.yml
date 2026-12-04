@@ -12,3 +12,4 @@ fr:
         auth_failed: "Échec de l'authentification Pennylane — vérifiez votre clé API"
         oauth_failed: "Échec du renouvellement du jeton OAuth Pennylane (HTTP %{code}) : %{body}"
         submission_failed: "Échec de la soumission de la facture Pennylane : %{code} %{body}"
+        timeout: "Pennylane n'a pas répondu à temps (%{error})"

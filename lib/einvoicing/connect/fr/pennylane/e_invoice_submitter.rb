@@ -24,8 +24,10 @@ module Einvoicing
         #   submitter.submit(invoice, pdf: pdf_bytes)
         #   # creds.access_token / creds.refresh_token are updated after a refresh
         class EInvoiceSubmitter
-          def initialize(credentials:, sandbox: false)
-            @client = Client.new(credentials: credentials, sandbox: sandbox)
+          # +timeouts+: +open_timeout+, +read_timeout+, +write_timeout+ in
+          # seconds, handed to the Client (its constants by default).
+          def initialize(credentials:, sandbox: false, **timeouts)
+            @client = Client.new(credentials: credentials, sandbox: sandbox, **timeouts)
           end
 
           # Generates a Factur-X PDF from +invoice+ and +pdf+, then submits it.
