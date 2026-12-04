@@ -39,7 +39,7 @@ RSpec.describe Einvoicing::Connect::FR::Pennylane::Client do
 
       described_class.new(credentials: api_key_creds).invoice_status(7)
 
-      expect(opened.map { bounds(it) }).to eq([ [ 5, 30, 30, 0 ] ])
+      expect(opened.map { |http| bounds(http) }).to eq([ [ 5, 30, 30, 0 ] ])
     end
 
     it "applies the timeouts it is given to an upload" do
@@ -49,7 +49,7 @@ RSpec.describe Einvoicing::Connect::FR::Pennylane::Client do
       described_class.new(credentials: api_key_creds, open_timeout: 1, read_timeout: 2, write_timeout: 3)
                      .submit_einvoice("%PDF-1.4".b)
 
-      expect(opened.map { bounds(it) }).to eq([ [ 1, 2, 3, 0 ] ])
+      expect(opened.map { |http| bounds(http) }).to eq([ [ 1, 2, 3, 0 ] ])
     end
 
     it "bounds the OAuth token refresh too" do
