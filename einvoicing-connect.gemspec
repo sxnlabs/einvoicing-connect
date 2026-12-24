@@ -32,6 +32,6 @@ Gem::Specification.new do |s|
   s.add_development_dependency "rubocop",               "~> 1.70"
   s.add_development_dependency "rubocop-rails-omakase"
   s.add_development_dependency "rubocop-rspec",         "~> 3.0"
-  s.add_development_dependency "simplecov",             "~> 0.22"
+  s.add_development_dependency "simplecov",             "~> 1.3"
   s.add_development_dependency "bundler-audit",         "~> 0.9"
 end
