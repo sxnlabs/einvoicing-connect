@@ -15,7 +15,7 @@ Gem::Specification.new do |s|
     "homepage_uri"    => "https://www.sxnlabs.com/en/gems/einvoicing/",
     "source_code_uri" => "https://github.com/sxnlabs/einvoicing-connect"
   }
-  s.required_ruby_version = ">= 3.2"
+  s.required_ruby_version = ">= 3.3"
   s.files = Dir["lib/**/*.rb"] + Dir["config/locales/*.yml"] + [ "README.md", "LICENSE" ]
   # 0.9.3 is the first release that declares bigdecimal and rexml. Anything
   # older raises LoadError on require "einvoicing" under Ruby 3.4+, so this gem
@@ -32,6 +32,6 @@ Gem::Specification.new do |s|
   s.add_development_dependency "rubocop",               "~> 1.70"
   s.add_development_dependency "rubocop-rails-omakase"
   s.add_development_dependency "rubocop-rspec",         "~> 3.0"
-  s.add_development_dependency "simplecov",             "~> 0.22"
+  s.add_development_dependency "simplecov",             "~> 1.3"
   s.add_development_dependency "bundler-audit",         "~> 0.9"
 end
