@@ -15,7 +15,7 @@ Gem::Specification.new do |s|
     "homepage_uri"    => "https://www.sxnlabs.com/en/gems/einvoicing/",
     "source_code_uri" => "https://github.com/sxnlabs/einvoicing-connect"
   }
-  s.required_ruby_version = ">= 3.2"
+  s.required_ruby_version = ">= 3.3"
   s.files = Dir["lib/**/*.rb"] + Dir["config/locales/*.yml"] + [ "README.md", "LICENSE" ]
   # 0.9.3 is the first release that declares bigdecimal and rexml. Anything
   # older raises LoadError on require "einvoicing" under Ruby 3.4+, so this gem
