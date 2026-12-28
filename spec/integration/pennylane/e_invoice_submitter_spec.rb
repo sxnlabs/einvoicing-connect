@@ -105,10 +105,16 @@ RSpec.describe Einvoicing::Connect::FR::Pennylane::EInvoiceSubmitter, :integrati
   describe "#submit" do
     it "submits a Factur-X e-invoice and returns an invoice id",
        vcr: { cassette_name: "pennylane/submit_einvoice", record: :new_episodes } do
+      sent = nil
+      allow(Einvoicing::Formats::FacturX).to receive(:embed).and_wrap_original { |embed, *args, **opts| sent = embed.call(*args, **opts) }
+
       result = submitter.submit(invoice, pdf: pdf)
 
       expect(result["id"]).to be_an(Integer)
       expect(result).to have_key("url")
+      # The cassette does not match on the body: read the PDF that was sent.
+      xmp = HexaPDF::Document.new(io: StringIO.new(sent)).catalog[:Metadata].stream
+      expect(xmp).to include("pdfaid:part", "fx:ConformanceLevel")
     end
   end
 end
