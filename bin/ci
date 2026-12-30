@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# The jobs of .github/workflows/ci.yml, run in sequence on the trunk gate.
+# The gate has already put the Ruby of .ruby-version (the workflow's "4.0" leg)
+# first on PATH and run a frozen `bundle install` with it.
+set -euo pipefail
+export CI=1 BUNDLE_FROZEN=true
+
+TOOLCACHE=/opt/hostedtoolcache/Ruby
+# The workflow's matrix: the gemspec's floor, 4.0 (the leg carrying the coverage
+# threshold and every other job) and the current Ruby.
+FLOOR=3.3.14 CURRENT=4.1.0
+MAIN=$(sed 's/^ruby-//' .ruby-version)
+MAIN_PATH=$PATH
+
+with_ruby() { # with_ruby VERSION CMD...: run CMD under the toolcache Ruby VERSION
+  local version=$1; shift
+  PATH="$TOOLCACHE/$version/arm64/bin:$MAIN_PATH" "$@"
+}
+
+step() { echo; echo "== $1"; shift; "$@"; }
+
+step "Workflow jobs have a timeout" python3 script/ci-timeout-guard.py
+for version in "$FLOOR" "$MAIN" "$CURRENT"; do
+  [ "$version" = "$MAIN" ] || step "Bundle (Ruby $version)" with_ruby "$version" bundle install
+  gate=0; [ "$version" = "$MAIN" ] && gate=1
+  step "Tests (Ruby $version)" with_ruby "$version" env COVERAGE_GATE=$gate bundle exec rspec
+done
+step "RuboCop" bundle exec rubocop
+step "Dependency vulnerabilities" bundle exec bundle-audit check --update
+step "Lock installable on the Ruby floor" bundle exec ruby script/check_lock_ruby.rb --project .
+for version in "$FLOOR" "$MAIN" "$CURRENT"; do
+  step "Load in an isolated bundle (Ruby $version)" with_ruby "$version" ruby script/check_isolated_load.rb --project .
+done
